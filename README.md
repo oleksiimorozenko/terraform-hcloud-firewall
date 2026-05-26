@@ -237,6 +237,32 @@ hcloud firewall list
 hcloud firewall describe <firewall-id>
 ```
 
+## Adopting Existing Firewalls
+
+Firewalls import cleanly with `terraform import`:
+
+```bash
+terraform import 'module.firewalls.hcloud_firewall.this["<key>"]' <firewall_id>
+```
+
+A few things worth knowing before you import:
+
+- **Rule order is positional.** The provider treats `rule` blocks as
+  an ordered list. If your existing firewall's rule order does not
+  exactly match the order you declare in `var.firewalls[*].rules`,
+  plan will show remove+add diffs that net out to the same end-state.
+  This is cosmetic — apply produces the desired configuration — but
+  if you want a literally clean plan, match the upstream rule order
+  in your module input. Inspect with `hcloud firewall describe <id> -o json`.
+- **`apply_to` is read-only on import.** Server attachments imported
+  from the existing firewall live in the resource's `apply_to` block.
+  Continue managing them via `hcloud_firewall_attachment` resources
+  outside this module (or via `firewall_ids` on the server resource).
+- **Empty `port` for ICMP / GRE / ESP.** The provider expects `port`
+  to be unset (not empty-string) for protocols that don't have ports.
+  Use `optional(string)` in your rule input and omit `port` for those
+  rules — the module's variable type already does this.
+
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 
